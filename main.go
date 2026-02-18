@@ -1,20 +1,57 @@
 package main
 
 import (
-	"fmt"
+	"sync"
+	"time"
 )
 
-// TIP <p>To run your code, right-click the code and select <b>Run</b>.</p> <p>Alternatively, click
-// the <icon src="AllIcons.Actions.Execute"/> icon in the gutter and select the <b>Run</b> menu item from here.</p>
 func main() {
-	//TIP <p>Press <shortcut actionId="ShowIntentionActions"/> when your caret is at the underlined text
-	// to see how GoLand suggests fixing the warning.</p><p>Alternatively, if available, click the lightbulb to view possible fixes.</p>
-	s := "gopher"
-	fmt.Printf("Hello and welcome, %s!\n", s)
+	PlayGame()
+}
 
-	for i := 1; i <= 5; i++ {
-		//TIP <p>To start your debugging session, right-click your code in the editor and select the Debug option.</p> <p>We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-		// for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.</p>
-		fmt.Println("i =", 100/i)
+func PlayGame() {
+	deck := NewDeck()
+	deck.Shuffle(time.Now().UnixNano())
+	wg := sync.WaitGroup{}
+	players := make([]*Player, 2)
+	players[0] = &Player{Strategy: RandomStrategy(time.Now().UnixNano()), VisibleCards: []Card{deck.Draw()}, HiddenCards: []Card{deck.Draw()}, Name: "Player"}
+	players[1] = &Player{Strategy: ThresholdStrategy(17), VisibleCards: []Card{deck.Draw()}, HiddenCards: []Card{deck.Draw()}, Name: "Computer"}
+	println("Players initialized, playing turns")
+	for index, _ := range players {
+		opponents := append(players[:index:index], players[index+1:]...)
+		wg.Go(func() {
+			PlayTurn(players[index], opponents, deck)
+		})
+
 	}
+	wg.Wait()
+	winner := ScoreGame(players)
+	if winner == "" {
+		winner = "Draw"
+	}
+	println("The winner is ", winner, "")
+}
+
+func PlayTurn(p *Player, opponents []*Player, deck *Deck) {
+	for {
+		action := p.Strategy(p, opponents)
+		if action == "HIT" {
+			p.AddCard(deck.Draw())
+		} else {
+			break
+		}
+	}
+}
+
+func ScoreGame(players []*Player) string {
+
+	winner := ""
+	maxScore := uint8(0)
+	for _, player := range players {
+		score := player.GetScore()
+		if score < 22 && score > maxScore {
+			winner = player.Name
+		}
+	}
+	return winner
 }
