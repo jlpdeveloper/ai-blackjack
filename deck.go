@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math/rand"
 	"strconv"
+	"sync"
 )
 
 type Card struct {
@@ -19,26 +20,31 @@ func (c Card) String() string {
 var suits = []string{"Clubs", "Diamonds", "Hearts", "Spades"}
 var ranks = []string{"Ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King"}
 
-type Deck []Card
+type Deck struct {
+	Cards []Card
+	mu    sync.Mutex
+}
 
 func (d *Deck) Shuffle(seed int64) {
-	deck := *d
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	r := rand.New(rand.NewSource(seed))
-	r.Shuffle(len(deck), func(i, j int) { deck[i], deck[j] = deck[j], deck[i] })
+	r.Shuffle(len(d.Cards), func(i, j int) { d.Cards[i], d.Cards[j] = d.Cards[j], d.Cards[i] })
 }
 
-func (d *Deck) Draw() (Card, error) {
-	deck := *d
-	if len(deck) == 0 {
-		return Card{}, errors.New("deck is empty")
+func (d *Deck) Draw() Card {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if len(d.Cards) == 0 {
+		panic(errors.New("no cards left in deck"))
 	}
-	card := deck[0]
-	deck = deck[1:]
-	return card, nil
+	card := d.Cards[0]
+	d.Cards = d.Cards[1:]
+	return card
 }
 
-func NewDeck() Deck {
-	var deck Deck
+func NewDeck() *Deck {
+	var cards []Card
 	for _, suit := range suits {
 		for _, rank := range ranks {
 			card := Card{suit, rank, 0}
@@ -51,8 +57,8 @@ func NewDeck() Deck {
 				v, _ := strconv.Atoi(rank)
 				card.Value = uint8(v)
 			}
-			deck = append(deck, card)
+			cards = append(cards, card)
 		}
 	}
-	return deck
+	return &Deck{Cards: cards}
 }
