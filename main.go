@@ -1,22 +1,30 @@
 package main
 
 import (
+	"log/slog"
+	"os"
 	"sync"
 	"time"
 )
 
 func main() {
-	PlayGame()
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelError,
+	}))
+	slog.SetDefault(logger)
+	winner := PlayGame()
+	println("The winner is ", winner, "")
 }
 
-func PlayGame() {
+func PlayGame() string {
+	logger := slog.Default()
 	deck := NewDeck()
 	deck.Shuffle(time.Now().UnixNano())
 	wg := sync.WaitGroup{}
 	players := make([]*Player, 2)
 	players[0] = &Player{Strategy: RandomStrategy(time.Now().UnixNano()), VisibleCards: []Card{deck.Draw()}, HiddenCards: []Card{deck.Draw()}, Name: "Player"}
 	players[1] = &Player{Strategy: ThresholdStrategy(17), VisibleCards: []Card{deck.Draw()}, HiddenCards: []Card{deck.Draw()}, Name: "Computer"}
-	println("Players initialized, playing turns")
+	logger.Debug("Players initialized, playing turns")
 	for index, _ := range players {
 		opponents := append(players[:index:index], players[index+1:]...)
 		wg.Go(func() {
@@ -29,7 +37,7 @@ func PlayGame() {
 	if winner == "" {
 		winner = "Draw"
 	}
-	println("The winner is ", winner, "")
+	return winner
 }
 
 func PlayTurn(p *Player, opponents []*Player, deck *Deck) {
@@ -44,7 +52,6 @@ func PlayTurn(p *Player, opponents []*Player, deck *Deck) {
 }
 
 func ScoreGame(players []*Player) string {
-
 	winner := ""
 	maxScore := uint8(0)
 	for _, player := range players {

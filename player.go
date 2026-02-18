@@ -1,5 +1,10 @@
 package main
 
+import (
+	"fmt"
+	"log/slog"
+)
+
 type Player struct {
 	Name         string
 	VisibleCards []Card
@@ -28,7 +33,8 @@ func (p *Player) GetHand() string {
 }
 
 func (p *Player) AddCard(card Card) {
-	println("Adding card: ", card.String(), " to ", p.Name, "'s hand")
+	logger := slog.Default()
+	logger.Debug(fmt.Sprintf("Adding card: %s to %s's hand", card.String(), p.Name))
 	p.HiddenCards = append(p.HiddenCards, card)
 }
 
