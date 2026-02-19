@@ -1,6 +1,42 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+func TestTerminalPlayerStrategyHit(t *testing.T) {
+	input := "HIT\n"
+	r := strings.NewReader(input)
+	strategy := TerminalPlayerStrategy(r)
+	player := &Player{Name: "Test", VisibleCards: []Card{{Rank: "Ace", Suit: "Clubs", Value: 1}}}
+	action := strategy(player, nil)
+	if action != "HIT" {
+		t.Errorf("expected HIT, got %s", action)
+	}
+}
+
+func TestTerminalPlayerStrategyStay(t *testing.T) {
+	input := "STAY\n"
+	r := strings.NewReader(input)
+	strategy := TerminalPlayerStrategy(r)
+	player := &Player{Name: "Test", VisibleCards: []Card{{Rank: "Ace", Suit: "Clubs", Value: 1}}}
+	action := strategy(player, nil)
+	if action != "STAY" {
+		t.Errorf("expected STAY, got %s", action)
+	}
+}
+
+func TestTerminalPlayerStrategyInvalidThenValid(t *testing.T) {
+	input := "INVALID\nHIT\n"
+	r := strings.NewReader(input)
+	strategy := TerminalPlayerStrategy(r)
+	player := &Player{Name: "Test", VisibleCards: []Card{{Rank: "Ace", Suit: "Clubs", Value: 1}}}
+	action := strategy(player, nil)
+	if action != "HIT" {
+		t.Errorf("expected HIT after invalid input, got %s", action)
+	}
+}
 
 func TestRandomStrategy(t *testing.T) {
 	random := RandomStrategy(0)

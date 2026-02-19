@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"log/slog"
 	"math/rand"
+	"os"
 )
 
 type Strategy func(p *Player, opponents []*Player) Action
@@ -32,5 +34,24 @@ func ThresholdStrategy(threshold uint8) Strategy {
 		}
 		logger.Debug(fmt.Sprintf("Player %s has score %d and threshold %d, staying", p.Name, s, threshold))
 		return "STAY"
+	}
+}
+
+func TerminalPlayerStrategy(r io.Reader) Strategy {
+	if r == nil {
+		r = os.Stdin
+	}
+	return func(p *Player, _ []*Player) Action {
+		println(fmt.Sprintf("You have a hand of \n%s", p.GetFullHand()))
+		println("Enter HIT or STAY")
+		for {
+			var input Action
+			fmt.Fscanln(r, &input)
+			if !input.Validate() {
+				println("Invalid input, try again")
+			} else {
+				return input
+			}
+		}
 	}
 }
