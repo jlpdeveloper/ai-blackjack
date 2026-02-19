@@ -55,7 +55,7 @@ func PlayGame() string {
 	players[0] = &Player{Strategy: RandomStrategy(time.Now().UnixNano()), VisibleCards: []Card{deck.Draw()}, HiddenCards: []Card{deck.Draw()}, Name: "Player"}
 	players[1] = &Player{Strategy: ThresholdStrategy(17), VisibleCards: []Card{deck.Draw()}, HiddenCards: []Card{deck.Draw()}, Name: "Computer"}
 	logger.Debug("Players initialized, playing turns")
-	for index, _ := range players {
+	for index := range players {
 		opponents := append(players[:index:index], players[index+1:]...)
 		wg.Go(func() {
 			PlayTurn(players[index], opponents, deck)
