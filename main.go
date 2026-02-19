@@ -1,19 +1,49 @@
 package main
 
 import (
+	"fmt"
 	"log/slog"
 	"os"
 	"sync"
 	"time"
 )
 
+type WinCounter struct {
+	mu sync.Mutex
+	m  map[string]int
+}
+
+func (wc *WinCounter) Inc(key string) {
+	wc.mu.Lock()
+	defer wc.mu.Unlock()
+	wc.m[key]++
+}
+func (wc *WinCounter) Print() {
+	wc.mu.Lock()
+	defer wc.mu.Unlock()
+	for k, v := range wc.m {
+		println(k, " won ", v, " games")
+	}
+}
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: slog.LevelError,
 	}))
 	slog.SetDefault(logger)
-	winner := PlayGame()
-	println("The winner is ", winner, "")
+	wg := sync.WaitGroup{}
+	winCount := WinCounter{
+		m:  make(map[string]int),
+		mu: sync.Mutex{},
+	}
+	for i := 0; i < 100; i++ {
+		wg.Go(func() {
+			logger.Debug(fmt.Sprintf("Playing game %d", i))
+			winCount.Inc(PlayGame())
+		})
+	}
+	wg.Wait()
+	winCount.Print()
+
 }
 
 func PlayGame() string {
