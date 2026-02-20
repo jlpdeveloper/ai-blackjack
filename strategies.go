@@ -55,3 +55,33 @@ func TerminalPlayerStrategy(r io.Reader) Strategy {
 		}
 	}
 }
+
+func AIPlayerStrategy(channels *Channels) Strategy {
+	return func(p *Player, players []*Player) Action {
+		if p.GetScore() >= 21 {
+			return "STAY"
+		}
+		prompt := `You are playing a game of blackjack with the following rules:
+Face cards are worth 10
+Aces are worth 1
+Your goal is to get to as close to 21 as possible without going over.	
+HIT means to draw another card from the deck and risk going over 21.
+STAY means you will not draw another card and your turn will end.
+You should play conservatively, but try to get as close to 21 as possible without going over.
+You have the following cards:
+`
+		prompt += p.GetFullHand()
+		prompt += `Your opponents have the following cards visible:`
+		for i, _ := range players {
+			prompt += players[i].Name + ": " + players[i].GetHand()
+		}
+		prompt += `Your score is ` + fmt.Sprint(p.GetScore()) + "\n"
+		prompt += `What would you like to do? HIT or STAY? Return only one of those options and only the word.`
+		logger := slog.Default()
+		logger.Debug(prompt)
+		channels.PromptChan <- prompt
+		response := <-channels.ReturnChan
+		logger.Debug("AI response: " + response)
+		return Action(response)
+	}
+}

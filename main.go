@@ -30,30 +30,40 @@ func main() {
 		Level: slog.LevelError,
 	}))
 	slog.SetDefault(logger)
-	wg := sync.WaitGroup{}
+	//wg := sync.WaitGroup{}
 	winCount := WinCounter{
 		m:  make(map[string]int),
 		mu: sync.Mutex{},
 	}
-	for i := 0; i < 100; i++ {
-		wg.Go(func() {
-			logger.Debug(fmt.Sprintf("Playing game %d", i))
-			winCount.Inc(PlayGame())
-		})
+	players := make([]*Player, 3)
+	players[2] = &Player{Strategy: RandomStrategy(time.Now().UnixNano()), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Player2"}
+	players[0] = MakeAiPlayer("Player")
+	players[1] = &Player{Strategy: ThresholdStrategy(2), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Computer"}
+	for i := 0; i < 3; i++ {
+		//wg.Go(func() {
+		logger.Debug(fmt.Sprintf("Playing game %d", i))
+		winCount.Inc(PlayGame(players))
+		//})
 	}
-	wg.Wait()
+	//wg.Wait()
 	winCount.Print()
 
 }
 
-func PlayGame() string {
+func MakeAiPlayer(name string) *Player {
+	channels := CreateAIExecutor()
+	return &Player{Strategy: AIPlayerStrategy(channels), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: name}
+}
+
+func PlayGame(players []*Player) string {
 	logger := slog.Default()
 	deck := NewDeck()
 	deck.Shuffle(time.Now().UnixNano())
 	wg := sync.WaitGroup{}
-	players := make([]*Player, 2)
-	players[0] = &Player{Strategy: RandomStrategy(time.Now().UnixNano()), VisibleCards: []Card{deck.Draw()}, HiddenCards: []Card{deck.Draw()}, Name: "Player"}
-	players[1] = &Player{Strategy: ThresholdStrategy(17), VisibleCards: []Card{deck.Draw()}, HiddenCards: []Card{deck.Draw()}, Name: "Computer"}
+	for _, player := range players {
+		player.AddCard(deck.Draw())
+		player.VisibleCards = append(player.VisibleCards, deck.Draw())
+	}
 	logger.Debug("Players initialized, playing turns")
 	for index := range players {
 		opponents := append(players[:index:index], players[index+1:]...)
