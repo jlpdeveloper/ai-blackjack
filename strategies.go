@@ -10,7 +10,7 @@ import (
 
 type Strategy func(p *Player, opponents []*Player) Action
 
-func RandomStrategy(seed int64) Strategy {
+func NewRandomStrategy(seed int64) Strategy {
 	r := rand.New(rand.NewSource(seed))
 	logger := slog.Default()
 	return func(p *Player, _ []*Player) Action {
@@ -24,7 +24,7 @@ func RandomStrategy(seed int64) Strategy {
 
 }
 
-func ThresholdStrategy(threshold uint8) Strategy {
+func NewThresholdStrategy(threshold uint8) Strategy {
 	logger := slog.Default()
 	return func(p *Player, _ []*Player) Action {
 		s := p.GetScore()
@@ -37,7 +37,7 @@ func ThresholdStrategy(threshold uint8) Strategy {
 	}
 }
 
-func TerminalPlayerStrategy(r io.Reader) Strategy {
+func NewTerminalPlayerStrategy(r io.Reader) Strategy {
 	if r == nil {
 		r = os.Stdin
 	}
@@ -56,7 +56,7 @@ func TerminalPlayerStrategy(r io.Reader) Strategy {
 	}
 }
 
-func AIPlayerStrategy(channels *Channels) Strategy {
+func NewAIPlayerStrategy(channels *Channels) Strategy {
 	return func(p *Player, players []*Player) Action {
 		if p.GetScore() >= 21 {
 			return "STAY"

@@ -36,9 +36,9 @@ func main() {
 		mu: sync.Mutex{},
 	}
 	players := make([]*Player, 3)
-	players[2] = &Player{Strategy: RandomStrategy(time.Now().UnixNano()), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Player2"}
+	players[2] = &Player{Strategy: NewRandomStrategy(time.Now().UnixNano()), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Player2"}
 	players[0] = MakeAiPlayer("Player")
-	players[1] = &Player{Strategy: ThresholdStrategy(2), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Computer"}
+	players[1] = &Player{Strategy: NewThresholdStrategy(2), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Computer"}
 	for i := 0; i < 3; i++ {
 		//wg.Go(func() {
 		logger.Debug(fmt.Sprintf("Playing game %d", i))
@@ -52,7 +52,7 @@ func main() {
 
 func MakeAiPlayer(name string) *Player {
 	channels := CreateAIExecutor()
-	return &Player{Strategy: AIPlayerStrategy(channels), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: name}
+	return &Player{Strategy: NewAIPlayerStrategy(channels), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: name}
 }
 
 func PlayGame(players []*Player) string {

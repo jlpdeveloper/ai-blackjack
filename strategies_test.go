@@ -8,7 +8,7 @@ import (
 func TestTerminalPlayerStrategyHit(t *testing.T) {
 	input := "HIT\n"
 	r := strings.NewReader(input)
-	strategy := TerminalPlayerStrategy(r)
+	strategy := NewTerminalPlayerStrategy(r)
 	player := &Player{Name: "Test", VisibleCards: []Card{{Rank: "Ace", Suit: "Clubs", Value: 1}}}
 	action := strategy(player, nil)
 	if action != "HIT" {
@@ -19,7 +19,7 @@ func TestTerminalPlayerStrategyHit(t *testing.T) {
 func TestTerminalPlayerStrategyStay(t *testing.T) {
 	input := "STAY\n"
 	r := strings.NewReader(input)
-	strategy := TerminalPlayerStrategy(r)
+	strategy := NewTerminalPlayerStrategy(r)
 	player := &Player{Name: "Test", VisibleCards: []Card{{Rank: "Ace", Suit: "Clubs", Value: 1}}}
 	action := strategy(player, nil)
 	if action != "STAY" {
@@ -30,7 +30,7 @@ func TestTerminalPlayerStrategyStay(t *testing.T) {
 func TestTerminalPlayerStrategyInvalidThenValid(t *testing.T) {
 	input := "INVALID\nHIT\n"
 	r := strings.NewReader(input)
-	strategy := TerminalPlayerStrategy(r)
+	strategy := NewTerminalPlayerStrategy(r)
 	player := &Player{Name: "Test", VisibleCards: []Card{{Rank: "Ace", Suit: "Clubs", Value: 1}}}
 	action := strategy(player, nil)
 	if action != "HIT" {
@@ -39,7 +39,7 @@ func TestTerminalPlayerStrategyInvalidThenValid(t *testing.T) {
 }
 
 func TestRandomStrategy(t *testing.T) {
-	random := RandomStrategy(0)
+	random := NewRandomStrategy(0)
 	hasStayed := false
 	hasHit := false
 	player := &Player{Name: "Test", VisibleCards: []Card{{Rank: "Ace", Suit: "Clubs", Value: 1}}}
@@ -58,7 +58,7 @@ func TestRandomStrategy(t *testing.T) {
 }
 
 func TestThresholdStrategyHit(t *testing.T) {
-	threshold := ThresholdStrategy(10)
+	threshold := NewThresholdStrategy(10)
 	player := &Player{Name: "Test", VisibleCards: []Card{{Rank: "Ace", Suit: "Clubs", Value: 1}}}
 	action := threshold(player, nil)
 	if action != "HIT" {
@@ -68,7 +68,7 @@ func TestThresholdStrategyHit(t *testing.T) {
 }
 
 func TestThresholdStrategyStay(t *testing.T) {
-	threshold := ThresholdStrategy(2)
+	threshold := NewThresholdStrategy(2)
 	player := &Player{Name: "Test", VisibleCards: []Card{{Rank: "King", Suit: "Clubs", Value: 10}}}
 	action := threshold(player, nil)
 	if action != "STAY" {
