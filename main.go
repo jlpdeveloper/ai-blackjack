@@ -8,6 +8,8 @@ import (
 	"time"
 )
 
+var channels *Channels
+
 type WinCounter struct {
 	mu sync.Mutex
 	m  map[string]int
@@ -30,35 +32,37 @@ func main() {
 		Level: slog.LevelError,
 	}))
 	slog.SetDefault(logger)
-	//wg := sync.WaitGroup{}
+	wg := sync.WaitGroup{}
 	winCount := WinCounter{
 		m:  make(map[string]int),
 		mu: sync.Mutex{},
 	}
-	players := make([]*Player, 3)
-	players[2] = &Player{Strategy: NewRandomStrategy(time.Now().UnixNano()), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Player2"}
-	players[0] = MakeAiPlayer("Player")
-	players[1] = &Player{Strategy: NewThresholdStrategy(2), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Computer"}
-	for i := 0; i < 3; i++ {
-		//wg.Go(func() {
-		logger.Debug(fmt.Sprintf("Playing game %d", i))
-		winCount.Inc(PlayGame(players))
-		//})
+	channels = CreateAIExecutor()
+
+	//set max iterations as desired
+	maxIterations := 50
+
+	for i := 0; i < maxIterations; i++ {
+		wg.Go(func() {
+			logger.Debug(fmt.Sprintf("Playing game %d", i))
+			winCount.Inc(PlayGame())
+		})
+		time.Sleep(100 * time.Nanosecond)
 	}
-	//wg.Wait()
+	wg.Wait()
 	winCount.Print()
 
 }
 
-func MakeAiPlayer(name string) *Player {
-	channels := CreateAIExecutor()
-	return &Player{Strategy: NewAIPlayerStrategy(channels), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: name}
-}
-
-func PlayGame(players []*Player) string {
+func PlayGame() string {
 	logger := slog.Default()
 	deck := NewDeck()
 	deck.Shuffle(time.Now().UnixNano())
+	players := make([]*Player, 3)
+	players[0] = &Player{Strategy: NewRandomStrategy(time.Now().UnixNano()), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Random Strategy"}
+	players[1] = &Player{Strategy: NewThresholdStrategy(17), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "Threshold Strategy"}
+	players[2] = &Player{Strategy: NewAIPlayerStrategy(channels), VisibleCards: []Card{}, HiddenCards: []Card{}, Name: "AI Strategy"}
+
 	wg := sync.WaitGroup{}
 	for _, player := range players {
 		player.AddCard(deck.Draw())
@@ -67,16 +71,17 @@ func PlayGame(players []*Player) string {
 	logger.Debug("Players initialized, playing turns")
 	for index := range players {
 		opponents := append(players[:index:index], players[index+1:]...)
-		wg.Go(func() {
-			PlayTurn(players[index], opponents, deck)
-		})
+		//wg.Go(func() {
+		PlayTurn(players[index], opponents, deck)
+		//})
 
 	}
 	wg.Wait()
-	winner := ScoreGame(players)
+	winner, finalScores := ScoreGame(players)
 	if winner == "" {
 		winner = "Draw"
 	}
+	println(finalScores)
 	return winner
 }
 
@@ -91,14 +96,17 @@ func PlayTurn(p *Player, opponents []*Player, deck *Deck) {
 	}
 }
 
-func ScoreGame(players []*Player) string {
+func ScoreGame(players []*Player) (string, string) {
 	winner := ""
+	result := ""
 	maxScore := uint8(0)
 	for _, player := range players {
 		score := player.GetScore()
 		if score < 22 && score > maxScore {
 			winner = player.Name
+			maxScore = score
 		}
+		result += fmt.Sprintf("%s: %d\n", player.Name, score)
 	}
-	return winner
+	return winner, result
 }
